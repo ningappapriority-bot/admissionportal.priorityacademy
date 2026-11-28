@@ -1,24 +1,35 @@
 {
-  "name": "student-portal-hostinger",
+  "name": "admissionportal-priorityacademy",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "Student Portal for Hostinger (Business web hosting Node.js app, or VPS): React front end + Node.js backend + MySQL",
+  "description": "Priority Academy Student Admission Portal - React front end + Node.js (Express) backend + MySQL, for Hostinger Node.js web apps",
+  "main": "server.js",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "npm --prefix frontend ci --include=dev --no-audit --no-fund && npm --prefix frontend run build",
-    "install:all": "npm install && npm --prefix frontend install",
-    "build:frontend": "npm --prefix frontend run build",
+    "build": "vite build --config frontend/vite.config.js",
+    "start": "node server.js",
+    "dev": "vite --config frontend/vite.config.js",
     "db:setup": "node connectivity/database/setup.js",
     "db:import": "node backend/import.js",
-    "reset-login": "node backend/reset-login.js",
-    "start": "node backend/server.js"
+    "reset-login": "node backend/reset-login.js"
   },
   "dependencies": {
+    "@vitejs/plugin-react": "4.7.0",
+    "bootstrap": "5.3.0",
+    "exceljs": "4.4.0",
     "express": "4.22.3",
-    "mysql2": "3.24.6"
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.9",
+    "jszip": "3.10.1",
+    "mysql2": "3.24.6",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "vite": "6.4.6"
   },
-  "main": "backend/server.js"
+  "overrides": {
+    "uuid": "11.1.1"
+  }
 }

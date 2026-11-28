@@ -6,3 +6,7 @@ connectivity/config/.revoked.json
 connectivity/google-sheets/*.json
 backups/
 *.log
+portal-data/
+student_portal_hostinger.sql
+.DS_Store
+Thumbs.db

@@ -7,8 +7,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 // React front end for the hosted portal.
 //   npm run dev    → http://localhost:5173 (API calls go to the backend on port 3000)
-//   npm run build  → frontend/dist (served by the backend / nginx)
+//   npm run build  → frontend/dist (served by the backend; a ready-built copy is in the repository)
 export default defineConfig({
+  root: here, // build from the repository root: npm run build → frontend/dist
   plugins: [react()],
   resolve: { alias: { '@connectivity': path.resolve(here, '../connectivity') } },
   optimizeDeps: { entries: ['index.html'] },

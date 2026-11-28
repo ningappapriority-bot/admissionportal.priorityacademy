@@ -40,3 +40,11 @@ Backend/config only; pages, forms, fee logic and design unchanged.
 - `backend/server.js`: runs the start-up set-up; closes the live-update stream after 100 s on a web app (Hostinger's 120 s request limit; the page reconnects); clearer start-up messages.
 - `connectivity/google-sheets/sheets.js`: accepts the key from `GOOGLE_SERVICE_ACCOUNT_JSON`.
 - `package.json`: `build` script (installs and builds the front end) and `main`.
+
+## 28 Nov — one-folder repository for GitHub → Hostinger
+Packaging and start-up only; pages, forms, fee logic and design unchanged.
+- One `package.json` at the top for backend + front end (`npm install`, `npm run build`, `npm start`); the separate `frontend/package.json` is gone, so Hostinger installs everything in one step and finds Express at the top.
+- `server.js` at the top is the entry file (it starts `backend/server.js`).
+- `frontend/dist` (ready-built) is in the repository, so the site works even if a build step is skipped.
+- `backend/server.js`: starts listening at once and connects to MySQL in the background (retried every 30 s). Until then every page shows a set-up page naming what is missing, and `/api/health` explains the problem — no crash loop, no blank 503.
+- `frontend/vite.config.js`: `root` set so the build runs from the top folder.

@@ -4,7 +4,7 @@
 module.exports = {
   apps: [{
     name: 'student-portal',
-    script: 'backend/server.js',
+    script: 'server.js',
     cwd: __dirname + '/../..',
     exec_mode: 'fork',
     instances: 1,

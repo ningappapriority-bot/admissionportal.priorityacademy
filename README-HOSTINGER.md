@@ -7,7 +7,7 @@
 2. **hPanel › Websites › Create site (Add website) › Web App** (Node.js) → choose the domain → **Upload your files** → upload
    `student-portal-hostinger.zip` (package.json is at the top of the zip).
 3. Build settings: Framework preset **Express** (or **Other**), Node version **20.x**, Root directory `/` (or `./`),
-   Package manager **npm**, Entry file **`backend/server.js`**, Build command **`npm run build`** (or leave the suggested one —
+   Package manager **npm**, Entry file **`server.js`**, Build command **`npm run build`** (or leave the suggested one —
    a ready-built `frontend/dist` is included).
 4. **Environment Variables** — Add:
 
@@ -67,8 +67,8 @@ bash connectivity/deploy/setup-vps.sh        # Node.js 20, MySQL, nginx, PM2, ce
 
 ## 2. Install the packages and build the front end
 ```bash
-npm run install:all          # backend packages + frontend packages
-npm run build:frontend       # creates frontend/dist  (a ready-built copy is already included)
+npm install                  # all packages (backend + front end)
+npm run build                # creates frontend/dist  (a ready-built copy is already included)
 ```
 
 ## 3. Create the MySQL database and user
@@ -128,7 +128,7 @@ or on the server: `npm run db:import -- /path/to/Student_Portal_Backup.json`. Lo
 ```bash
 cd /var/www/student-portal
 # copy the new files over (keep connectivity/config/.env, the key file and backups/)
-npm run install:all && npm run build:frontend && pm2 restart student-portal
+npm install && npm run build && pm2 restart student-portal
 ```
 
 ## If something goes wrong

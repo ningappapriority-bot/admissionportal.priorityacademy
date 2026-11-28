@@ -40,6 +40,21 @@ app.use((req, res, next) => {
   next();
 });
 // big bodies only where photos / backups are sent
+/* ---------- until the database is connected, every request gets a clear set-up answer (the app keeps running and retries) ---------- */
+const dbState = { ready: false, problem: DB_PROBLEM || 'Connecting to the database…' };
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+app.use((req, res, next) => {
+  if (dbState.ready) return next();
+  const missing = ['DB_NAME', 'DB_USER', 'DB_PASSWORD'].filter((k) => !process.env[k]);
+  if (req.path === '/api/health') return res.status(503).json({ ok: false, database: 'mysql', setup: true, problem: dbState.problem, missing });
+  if (req.path.startsWith('/api/')) return res.status(503).json({ error: dbState.problem });
+  res.status(503).set('Cache-Control', 'no-store').type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student Portal — setting up</title>
+<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f4f6fb;color:#1f2937;margin:0;display:grid;place-items:center;min-height:100vh;padding:16px}main{background:#fff;max-width:560px;border-radius:14px;padding:28px;box-shadow:0 6px 30px #0001}h1{font-size:22px;margin:0 0 8px}code{background:#eef2ff;padding:2px 6px;border-radius:6px}li{margin:6px 0}.p{color:#b91c1c;font-weight:600}</style></head>
+<body><main><h1>Student Portal is installed — the database is not connected yet</h1><p class="p">${esc(dbState.problem)}</p>
+<ol><li>hPanel › <b>Databases › MySQL Databases</b>: create a database and user (names start with <code>u…_</code>).</li>
+<li>Your Node.js app › <b>Environment Variables</b>: <code>DB_HOST</code> = <code>localhost</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>${missing.length ? ` — missing now: <b>${esc(missing.join(', '))}</b>` : ''}.</li>
+<li>Click <b>Redeploy</b> (or Restart). This page then turns into the portal by itself.</li></ol></main></body></html>`);
+});
 app.use('/api/import', express.json({ limit: '60mb' }));
 app.use(express.json({ limit: '12mb' }));
 
@@ -349,12 +364,12 @@ app.post('/api/import', need('Owner'), async (req, res, next) => {
 
 app.all('/api/*', (req, res) => res.status(404).json({ error: 'Not found' }));
 
-/* ---------- the React front end (frontend/dist, built with `npm run build:frontend`) ---------- */
+/* ---------- the React front end (frontend/dist, built with `npm run build`) ---------- */
 app.use('/assets', express.static(path.join(FRONTEND_DIST, 'assets'), { immutable: true, maxAge: '365d', index: false }));
 app.use(express.static(FRONTEND_DIST, { index: false, maxAge: '1h' }));
 app.get('*', (req, res) => {
   const f = path.join(FRONTEND_DIST, 'index.html');
-  if (!fs.existsSync(f)) return res.status(500).send('The front end is not built yet: run "npm run build:frontend", then restart.');
+  if (!fs.existsSync(f)) return res.status(500).send('The front end is not built yet: run "npm run build", then restart.');
   res.set('Cache-Control', 'no-cache');
   return res.sendFile(f);
 });
@@ -366,20 +381,37 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   res.status(500).json({ error: PROD ? 'Server error — please try again' : (err.message || 'Server error') });
 });
 
-if (DB_PROBLEM) { console.error(DB_PROBLEM); process.exit(1); }
-db.ensureSchema()
-  .then(() => bootstrap())
-  .then(() => backupNow().catch((e) => console.error('Backup failed:', e.message)))
-  .then(async () => {
-    scheduleBackups();
-    const a = await db.academy();
-    if (!a.auth?.hash) console.warn('No owner login in the database yet — run "npm run db:setup" first.');
+/* start listening at once (Hostinger needs the port to answer), then connect to MySQL — retried every 30 s until it works */
+const ready = () => console.log(`Student Portal is listening on port ${PORT}${HOST ? ` (${HOST})` : ''}  (${NODE_ENV}${WEB_APP ? ', Hostinger web app' : ''})`);
+if (HOST) app.listen(PORT, HOST, ready); else app.listen(PORT, ready);
+
+const FRIENDLY = {
+  ER_ACCESS_DENIED_ERROR: 'MySQL refused the user name or password (check DB_USER and DB_PASSWORD — use the full u…_ names).',
+  ER_BAD_DB_ERROR: 'That database does not exist (check DB_NAME — use the full u…_ name).',
+  ER_DBACCESS_DENIED_ERROR: 'This user has no access to that database (hPanel › MySQL Databases: the user must belong to the database).',
+  ECONNREFUSED: 'MySQL is not answering at DB_HOST (on Hostinger use DB_HOST = localhost).',
+  ENOTFOUND: 'DB_HOST is not a valid server name (on Hostinger use DB_HOST = localhost).',
+  ETIMEDOUT: 'MySQL did not answer in time (check DB_HOST).',
+};
+let backupsScheduled = false;
+async function connectDatabase() {
+  if (DB_PROBLEM) { console.error(DB_PROBLEM); return; } // settings change only with a redeploy
+  try {
+    await db.ensureSchema();
+    await bootstrap();
+    await backupNow().catch((e) => console.error('Backup failed:', e.message));
+    if (!backupsScheduled) { scheduleBackups(); backupsScheduled = true; }
     if (STORAGE_HOME) console.log(`Server files (backups, sign-in secret) are kept in ${STORAGE_HOME}`);
-    if (!sheetsConfigured()) console.warn('Google Sheet link: no service-account key file yet (see connectivity/google-sheets/README.md).');
-    const ready = () => console.log(`Student Portal is running on port ${PORT}${HOST ? ` (${HOST})` : ''}  (MySQL connected, ${NODE_ENV}${WEB_APP ? ', Hostinger web app' : ''})`);
-    if (HOST) app.listen(PORT, HOST, ready); else app.listen(PORT, ready);
-  })
-  .catch((e) => { console.error('Could not connect to MySQL:', e.message); console.error(WEB_APP ? 'Check DB_HOST, DB_NAME, DB_USER and DB_PASSWORD under Environment Variables in hPanel (they must match hPanel › Databases › MySQL Databases), then redeploy.' : 'Check connectivity/config/.env (DB_HOST, DB_USER, DB_PASSWORD, DB_NAME) and that MySQL is running.'); process.exit(1); });
+    if (!sheetsConfigured()) console.warn('Google Sheet link: no service-account key yet (see connectivity/google-sheets/README.md).');
+    dbState.ready = true; dbState.problem = '';
+    console.log('MySQL connected — the portal is ready.');
+  } catch (e) {
+    dbState.problem = FRIENDLY[e.code] || `Could not connect to MySQL (${e.code || e.message}).`;
+    console.error('Could not connect to MySQL:', e.code || '', e.message);
+    setTimeout(connectDatabase, 30000);
+  }
+}
+connectDatabase();
 
 /* close the database cleanly when the host stops the app */
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { db.pool.end().finally(() => process.exit(0)); });
