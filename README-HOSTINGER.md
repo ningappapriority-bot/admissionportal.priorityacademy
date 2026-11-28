@@ -2,7 +2,7 @@
 
 ## A. Business web hosting — Node.js web app (no terminal needed)
 
-1. **hPanel › Databases › MySQL Databases** (on the website `admissionportal.priorityacademy.in`): create a database and user.
+1. **hPanel › Databases › MySQL Databases** (on the website `office.priorityacademy.in`): create a database and user.
    Write down the full names hPanel shows (they start with `u…_`) and the password.
 2. **hPanel › Websites › Create site (Add website) › Web App** (Node.js) → choose the domain → **Upload your files** → upload
    `student-portal-hostinger.zip` (package.json is at the top of the zip).
@@ -22,7 +22,7 @@
    | `GOOGLE_SERVICE_ACCOUNT_JSON` | (optional) the whole service-account key file, pasted as one value |
 
 5. **Deploy**. On first start the server creates the table, loads the starting lists and writes the first logins by itself.
-6. Open `https://admissionportal.priorityacademy.in/api/health` → `{"ok":true,"database":"mysql"}`, then sign in as Owner.
+6. Open `https://office.priorityacademy.in/api/health` → `{"ok":true,"database":"mysql"}`, then sign in as Owner.
 
 Files the server writes (daily backups, sign-in secret, logged-out sessions) are kept in
 `/home/<user>/domains/<domain>/portal-data` — outside `public_html` and outside the build folders, so a redeploy keeps them.
